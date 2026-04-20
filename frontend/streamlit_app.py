@@ -19,14 +19,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
 	sys.path.insert(0, str(PROJECT_ROOT))
 
-from backend.chunking import process_pdf_with_context
+from backend.chunking import process_document_with_context
 from backend.query_router import QueryRouter
 from backend.vector_store import MultiBookVectorStore
 from utils.file_helpers import (
 	calculate_file_hash,
 	check_duplicate_book,
 	format_book_metadata,
-	validate_pdf,
+	validate_document,
 )
 from utils.pdf_metadata_extractor import extract_pdf_metadata
 from utils.logging_helper import get_app_logger, log_query
@@ -264,14 +264,14 @@ def _initialize_session_state() -> None:
 
 
 def _sidebar_upload_section() -> None:
-	"""Render upload inputs and process uploaded PDFs."""
+	"""Render upload inputs and process uploaded documents."""
 	st.sidebar.subheader("Upload Books")
 
 	uploaded_files = st.sidebar.file_uploader(
-		"Upload PDF files",
-		type=["pdf"],
+		"Upload document files",
+		type=["pdf", "txt"],
 		accept_multiple_files=True,
-		help="200MB per file • PDF",
+		help="200MB per file • PDF or TXT",
 	)
 
 	add_clicked = st.sidebar.button(
@@ -283,7 +283,7 @@ def _sidebar_upload_section() -> None:
 		return
 
 	if not uploaded_files:
-		st.sidebar.error("Please upload at least one PDF file.")
+		st.sidebar.error("Please upload at least one PDF or TXT file.")
 		return
 
 	data_dir = PROJECT_ROOT / "data"
@@ -297,11 +297,16 @@ def _sidebar_upload_section() -> None:
 			file_path.write_bytes(uploaded_file.getbuffer())
 
 			try:
-				pdf_meta = extract_pdf_metadata(str(file_path))
-				title = str(pdf_meta.get("title") or Path(uploaded_file.name).stem.strip() or "Untitled")
-				author = str(pdf_meta.get("author") or "Unknown")
+				file_suffix = file_path.suffix.lower()
+				if file_suffix == ".pdf":
+					pdf_meta = extract_pdf_metadata(str(file_path))
+					title = str(pdf_meta.get("title") or Path(uploaded_file.name).stem.strip() or "Untitled")
+					author = str(pdf_meta.get("author") or "Unknown")
+				else:
+					title = str(Path(uploaded_file.name).stem.strip() or "Untitled")
+					author = "Unknown"
 
-				is_valid, _ = validate_pdf(str(file_path))
+				is_valid, _ = validate_document(str(file_path))
 				if not is_valid:
 					st.toast("Could not add one of the files.", icon="⚠️")
 					logger.error("Validation failed for %s", uploaded_file.name)
@@ -329,7 +334,7 @@ def _sidebar_upload_section() -> None:
 					"file_hash": metadata["file_hash"],
 				}
 
-				chunk_success, chunks, _ = process_pdf_with_context(str(file_path), book_metadata)
+				chunk_success, chunks, _ = process_document_with_context(str(file_path), book_metadata)
 				if not chunk_success:
 					st.toast("Could not add one of the files.", icon="⚠️")
 					logger.error("Chunking failed for %s", uploaded_file.name)

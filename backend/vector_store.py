@@ -91,14 +91,14 @@ class MultiBookVectorStore:
 		chunks: list[Document] | None = None,
 		overwrite: bool = False,
 	) -> dict[str, Any]:
-		"""Ingest a PDF into its own namespaced collection.
+		"""Ingest a document into its own namespaced collection.
 
 		The method creates/replaces a collection named ``book_{book_id}``, stores
 		collection metadata (title, author, upload_date), splits the PDF into
 		chunks, and inserts chunk documents with per-chunk metadata.
 
 		Args:
-			file_path: Path to the source PDF.
+			file_path: Path to the source document.
 			book_metadata: Metadata that should include ``book_id`` and can include
 				``title``, ``author``, and ``upload_date``.
 
@@ -106,11 +106,11 @@ class MultiBookVectorStore:
 			Status dictionary: ``{"success": bool, "chunks_added": int, "error": str}``.
 		"""
 		source_path = Path(file_path)
-		if not source_path.exists() or source_path.suffix.lower() != ".pdf":
+		if not source_path.exists():
 			return {
 				"success": False,
 				"chunks_added": 0,
-				"error": "Invalid PDF file path.",
+				"error": "Invalid file path.",
 			}
 
 		raw_book_id = str(book_metadata.get("book_id") or source_path.stem)
@@ -151,6 +151,12 @@ class MultiBookVectorStore:
 					self._active_collections.pop(book_id, None)
 
 			if chunks is None:
+				if source_path.suffix.lower() != ".pdf":
+					return {
+						"success": False,
+						"chunks_added": 0,
+						"error": "Automatic parsing currently supports PDF only.",
+					}
 				pages = PyPDFLoader(str(source_path)).load()
 				chunks = self.splitter.split_documents(pages)
 
@@ -158,7 +164,7 @@ class MultiBookVectorStore:
 				return {
 					"success": False,
 					"chunks_added": 0,
-					"error": "No readable content was found in this PDF.",
+					"error": "No readable content was found in this document.",
 				}
 
 			collection = None

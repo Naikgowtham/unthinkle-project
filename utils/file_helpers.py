@@ -18,8 +18,8 @@ def calculate_file_hash(file_path: str) -> str:
 	return md5.hexdigest()
 
 
-def validate_pdf(file_path: str) -> tuple[bool, str]:
-	"""Validate that a file exists, is a PDF, and can be read.
+def validate_document(file_path: str) -> tuple[bool, str]:
+	"""Validate that a file exists, has supported type, and can be read.
 
 	Args:
 		file_path: Path to the file to validate.
@@ -32,15 +32,39 @@ def validate_pdf(file_path: str) -> tuple[bool, str]:
 	if not path.exists():
 		return False, "File does not exist"
 
-	if path.suffix.lower() != ".pdf":
-		return False, "File is not a PDF (.pdf)"
+	suffix = path.suffix.lower()
+	if suffix not in {".pdf", ".txt"}:
+		return False, "Unsupported file type. Only .pdf and .txt are allowed."
+
+	if suffix == ".pdf":
+		try:
+			_ = PyPDFLoader(str(path)).load()
+		except Exception as exc:
+			return False, f"Invalid or corrupted PDF: {exc}"
+		return True, "Valid PDF"
 
 	try:
-		_ = PyPDFLoader(str(path)).load()
+		text = path.read_text(encoding="utf-8")
+	except UnicodeDecodeError:
+		try:
+			text = path.read_text(encoding="latin-1")
+		except Exception as exc:
+			return False, f"Invalid or unreadable TXT: {exc}"
 	except Exception as exc:
-		return False, f"Invalid or corrupted PDF: {exc}"
+		return False, f"Invalid or unreadable TXT: {exc}"
 
-	return True, "Valid PDF"
+	if not text.strip():
+		return False, "TXT file is empty"
+
+	return True, "Valid TXT"
+
+
+def validate_pdf(file_path: str) -> tuple[bool, str]:
+	"""Backward-compatible PDF validator wrapper."""
+	path = Path(file_path)
+	if path.suffix.lower() != ".pdf":
+		return False, "File is not a PDF (.pdf)"
+	return validate_document(file_path)
 
 
 def check_duplicate_book(file_hash: str, existing_books: dict) -> tuple[bool, str]:

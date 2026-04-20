@@ -9,14 +9,6 @@ This project is a Streamlit-based RAG app that lets you:
 
 ---
 
-## Demo Video
-
-Embedded demo:
-
-![Demo Video](demo/Screencast-from-2026-04-21-01-12-15.gif)
-
----
-
 ## 1) Prerequisites (new machine)
 
 Install these first:
@@ -143,3 +135,11 @@ pkill -f streamlit
 - Vector database is stored in `vector_db/`.
 - Logs are written under `backend/logs/` and `logs/`.
 - Keep `.env` private. Do not commit API keys.
+
+---
+
+## Demo Video
+
+Embedded demo:
+
+![Demo Video](demo/Screencast-from-2026-04-21-01-12-15.gif)

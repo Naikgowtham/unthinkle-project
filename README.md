@@ -9,6 +9,14 @@ This project is a Streamlit-based RAG app that lets you:
 
 ---
 
+## Demo Video
+
+Embedded demo:
+
+![Demo Video](demo/Screencast-from-2026-04-21-01-12-15.gif)
+
+---
+
 ## 1) Prerequisites (new machine)
 
 Install these first:
